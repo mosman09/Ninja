@@ -1,14 +1,89 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sunset Ninja Run</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04100e">
+  <meta name="description" content="A browser-playable 3D ninja platform runner. Jump, double-jump, gather power-ups, and slash through a neon mushroom world.">
+  <meta name="github-repository" content="">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2304090a'/%3E%3Cpath d='M5 17c1-7 5-11 11-11s10 4 11 11H5Zm5 1v6m12-6v6M12 15h1m6 0h1' fill='%232ee6a6' stroke='%237dffcf' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>Ninja Mushroom Quest</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+  <script src="download.js" defer></script>
+  <script type="module" src="script.js"></script>
 </head>
 <body>
-<div id="wrap"><canvas id="c" width="1600" height="720"></canvas></div>
-<div class="row"><button id="mb" title="Sound (M)" aria-label="Sound">🔊</button><button id="pb" title="Pause (P)" aria-label="Pause">⏸</button><button id="fb" title="Fullscreen (F)" aria-label="Fullscreen">⛶</button></div>
-<script src="script.js"></script>
+  <main class="app">
+    <header class="intro">
+      <p class="eyebrow">Neon arcade · 3D platform run</p>
+      <h1>Ninja <span class="title-accent">Mushroom</span> Quest</h1>
+      <p class="subtitle">Jump · Eat · Grow · Slash</p>
+      <a id="windows-download" class="download-button" aria-disabled="true" title="Configure this site with its GitHub repository to enable downloads">Download for Windows 11</a>
+      <p class="download-note">Standalone 64-bit app · Download is enabled after a GitHub release is published.</p>
+    </header>
+
+    <section id="game" class="game-shell" aria-label="Ninja Mushroom Quest game">
+      <canvas id="c" width="1600" height="720" aria-label="Three dimensional side-scrolling platform game. Tap or press jump to leap between platforms." tabindex="0"></canvas>
+
+      <div class="hud" aria-live="polite">
+        <div class="hud-stat"><span class="hud-label">Score</span><strong id="score">0</strong></div>
+        <div class="hud-stat"><span class="hud-label">Best</span><strong id="best">BEST 0</strong></div>
+        <div class="hud-stat"><span class="hud-label">Enemies</span><strong id="enemies">0</strong></div>
+        <div class="hud-stat"><span class="hud-label">Coins</span><strong id="coins">0</strong></div>
+        <div class="hud-stat"><span class="hud-label">Level</span><strong id="level">LV 1</strong></div>
+        <div id="power" class="power-status" aria-label="Active powers">SWORD ×0</div>
+      </div>
+      <div id="boss-hud" class="boss-hud" hidden aria-live="polite">
+        <div class="boss-title"><span id="boss-name">Mushroom Oni</span><strong id="boss-health-text">0 / 0</strong></div>
+        <div class="boss-track" role="meter" aria-label="Boss health" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1"><span id="boss-health-fill"></span></div>
+      </div>
+
+      <section id="start-panel" class="game-panel" role="dialog" aria-modal="true" aria-labelledby="start-title">
+        <p class="eyebrow">Ready?</p>
+        <h2 id="start-title">Eat. Grow. Slash.</h2>
+        <p>Auto-run across floating platforms. Jump and double-jump over gaps, grab glowing mushrooms to charge your sword, then slide to slash red mushroom foes and multi-hit bosses.</p>
+        <button id="run-button" class="primary-button" type="button">Start quest</button>
+      </section>
+
+      <section id="pause-panel" class="game-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <p class="eyebrow">Take a breath</p>
+        <h2 id="pause-title">Run paused</h2>
+        <p>Press P or tap Resume when you’re ready.</p>
+        <button id="resume-button" class="primary-button" type="button">Resume</button>
+      </section>
+
+      <section id="over-panel" class="game-panel" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden>
+        <p class="eyebrow">Run complete</p>
+        <h2 id="over-title">The quest continues.</h2>
+        <p class="results"><span>Score <strong id="final-score">0</strong></span><span>Coins <strong id="final-coins">0</strong></span><span>Slashes <strong id="final-enemies">0</strong></span></p>
+        <p id="best-line" class="best-line"></p>
+        <button id="retry-button" class="primary-button" type="button">Run it back</button>
+      </section>
+
+      <section id="error-panel" class="game-panel error-panel" role="alert" hidden>
+        <p class="eyebrow">Graphics unavailable</p>
+        <h2>WebGL is required</h2>
+        <p>This browser needs WebGL for 3D graphics. Enable hardware acceleration or try a recent version of Chrome, Edge, Firefox, or Safari.</p>
+      </section>
+    </section>
+
+    <nav class="toolbar" aria-label="Game options">
+      <button id="sound-button" type="button" aria-label="Toggle sound" aria-pressed="false">Sound on</button>
+      <button id="pause-button" type="button" aria-label="Pause game" aria-pressed="false">Pause</button>
+      <button id="fullscreen-button" type="button" aria-label="Toggle fullscreen">Fullscreen</button>
+    </nav>
+
+    <nav class="controls" aria-label="Touch controls">
+      <button type="button" data-action="jump" aria-label="Jump or double jump">Jump</button>
+      <button type="button" data-action="slide" aria-label="Slide and slash with sword">Slide / slash</button>
+    </nav>
+
+    <footer class="help">
+      <p><strong>Auto-run:</strong> Space / W / ↑ or tap to jump · jump again in air to double-jump</p>
+      <p><strong>Slide / sword slash:</strong> S / ↓ / X or swipe down · <strong>Pause:</strong> P / Esc · <strong>Sound:</strong> M · <strong>Fullscreen:</strong> F</p>
+    </footer>
+  </main>
 </body>
 </html>
